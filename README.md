@@ -1,155 +1,156 @@
 # Airflow ETL Pipeline for Historical Weather Data
 
-## Team
-- Iuliia Radionova  
-- Zoi Theofilakou  
-- Eduard Rednic  
+[![Python](https://img.shields.io/badge/Python-3.9--3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Apache Airflow](https://img.shields.io/badge/Apache%20Airflow-2.9.2-017CEE?logo=apacheairflow&logoColor=white)](https://airflow.apache.org/)
+[![pandas](https://img.shields.io/badge/pandas-2.2.2-150458?logo=pandas&logoColor=white)](https://pandas.pydata.org/)
+[![SQLite](https://img.shields.io/badge/SQLite-database-003B57?logo=sqlite&logoColor=white)](https://www.sqlite.org/)
+[![Kaggle dataset](https://img.shields.io/badge/Kaggle-Weather%20History-20BEFF?logo=kaggle&logoColor=white)](https://www.kaggle.com/datasets/muthuj7/weather-dataset)
+[![Tests](https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white)](scripts/tests)
 
----
+An automated ETL pipeline, orchestrated with Apache Airflow, that downloads historical weather data from Kaggle, cleans and aggregates it, validates the results, and loads them into a SQLite database.
 
-## Project Overview
-This Introduction to Data Engineering group project focuses on building an automated ETL pipeline using **Apache Airflow** to process historical weather data collected from Kaggle.
+Built as a group project for the *Introduction to Data Engineering* course.
 
-The pipeline:
-- extracts the source dataset,
-- transforms and cleans the data,
-- validates data quality,
-- and loads the processed results into a structured SQLite database.
+![Successful DAG run in the Airflow UI](screenshots/successfull_run_screenshot.jpg)
 
-It also demonstrates core Airflow features including **XCom**, **task dependencies**, and **trigger rules** to control execution flow.
+## Contents
 
----
+- [Architecture](#architecture)
+- [Pipeline steps](#pipeline-steps)
+- [Output](#output)
+- [Getting started](#getting-started)
+- [Tests](#tests)
+- [Project structure](#project-structure)
+- [Team](#team)
 
-## Dataset
-**Source:** Kaggle – “Weather History”  
-**File:** `weatherHistory.csv.zip`
+## Architecture
 
----
+The `weather_history_etl` DAG runs daily and consists of nine tasks:
 
-## ETL Steps
+```mermaid
+flowchart LR
+    E[Extract] --> T[Transform]
+    T --> VD[Validate_daily]
+    T --> VM[Validate_monthly]
+    T --> DO[Detect_outliers]
+    VD --> J[Join_validation]
+    VM --> J
+    DO --> J
+    J --> C[Create_tables]
+    C --> LD[Load_daily_data]
+    C --> LM[Load_monthly_data]
+```
 
-### 1️⃣ Extract
-- Authenticates to Kaggle API using config credentials  
-- Downloads the dataset and unzips the source file  
-- Extracted CSV path is pushed forward using **XCom**  
+File paths are passed between tasks with **XCom**. The validation tasks run in parallel, and `Join_validation` uses the `ALL_SUCCESS` **trigger rule**, so nothing is loaded unless every check passes.
 
-### 2️⃣ Transform
-- Cleans the dataset (removes duplicates, invalid rows, and missing values)
-- Normalizes and formats the date column
-- Aggregates data into **daily** and **monthly** datasets
-- Performs basic feature engineering (e.g. precipitation calculations and relative wind strength)
-- Stores results under `data/processed`
-- Returns processed file paths via XCom
+## Pipeline steps
 
-### 3️⃣ Validate
-- Checks data quality (missing values, required columns, and statistical ranges)
-- Detects potential outliers
-- Uses Airflow trigger rules to continue only when validation succeeds
+| Step | What it does |
+| --- | --- |
+| **Extract** | Authenticates with the Kaggle API, downloads the dataset, and unzips `weatherHistory.csv` into `data/raw` |
+| **Transform** | Normalizes dates, removes duplicates and rows with invalid pressure, and builds daily and monthly averages plus the most frequent precipitation type per month |
+| **Validate** | Checks required columns, missing values, and value ranges in both datasets |
+| **Detect outliers** | Flags outliers in the daily data using the interquartile range (IQR) and saves them to a separate CSV |
+| **Load** | Creates the SQLite tables if needed and appends the daily and monthly data |
 
-### 4️⃣ Load
-- Creates an SQLite database (if not existing)
-- Loads both daily and monthly processed datasets into dedicated database tables
+## Output
 
-### 5️⃣ Orchestration (Airflow DAG)
-- Defines ETL tasks, dependencies, and execution order
-- Uses XCom for internal file path communication
-- DAG execution is confirmed in the Airflow UI
+The pipeline writes two tables to `database/weather.db`:
 
----
+| Table | Columns |
+| --- | --- |
+| `daily_weather` | `id`, `formatted_date`, `avg_temperature_c`, `avg_humidity`, `avg_wind_speed_kmh` |
+| `monthly_weather` | `id`, `month`, `avg_temperature_c`, `avg_wind_speed_kmh`, `avg_humidity`, `avg_visibility_km`, `avg_pressure_millibars`, `mode_precip_type` |
 
-## Team Roles and Contributions
+<details>
+<summary>Screenshots of the loaded tables</summary>
 
-### Eduard Rednic
-- Set up the GitHub repository and base folder structure
-- Installed and configured dependencies (Kaggle API, Airflow, SQLite3, Pandas)
-- Implemented the **Extract** step (Kaggle API, ZIP handling, XCom messaging)
-- Contributed to the validation logic
-- Authored this README.md
+**Daily**
 
-### Zoi Theofilakou
-- Implemented core transformation logic (cleaning, aggregation, feature engineering)
-- Calculated daily and monthly averages and precipitation metrics
-- Assisted in early validation logic
+![Daily weather table](screenshots/daily_weather_screenshot.jpg)
 
-### Iuliia Radionova
-- Implemented database creation and loading of processed data
-- Built the Airflow DAG with task dependency structure and trigger rules
-- Managed XCom pass-through between steps and verified DAG execution
+**Monthly**
 
----
+![Monthly weather table](screenshots/monthly_weather_screenshot.jpg)
 
-## Submission Files
-- `etl_weather_dags.py` (Airflow DAG and ETL logic)
-- SQLite database output (`weather_data.db`)
-- Airflow UI screenshot showing a successful DAG run
-- Individual short reports (process, contributions, issues, solutions)
+</details>
 
----
+## Getting started
 
-## Tools
-**Python • Pandas • Apache Airflow • SQLite • Kaggle API • Git • Ubuntu/Linux • Visual Studio Code**
+### Prerequisites
 
----
+- Linux, with Python 3.9–3.12
+- A Kaggle account and [API token](https://www.kaggle.com/docs/api), saved as `~/.kaggle/kaggle.json`
 
-## Folder Structure
+### Installation
+
+Clone the repository into your Airflow DAGs folder and install the dependencies in a virtual environment:
+
+```bash
+mkdir -p ~/airflow/dags && cd ~/airflow/dags
+git clone https://github.com/Sairanyx/airflow-weather-pipeline.git
+cd airflow-weather-pipeline
+
+python -m venv ~/airflow/venv
+source ~/airflow/venv/bin/activate
+pip install -r requirements.txt
+```
+
+### Configuration
+
+Two paths are currently hardcoded and must be changed to match your machine:
+
+| File | Variable | Set it to |
+| --- | --- | --- |
+| `scripts/transform.py` | `output_folder` | The absolute path of `data/downloads` |
+| `scripts/load.py` | `DB_PATH` | The absolute path of `database/weather.db` |
+
+### Running the pipeline
+
+```bash
+airflow standalone
+```
+
+Open <http://localhost:8080>, then enable and trigger the `weather_history_etl` DAG.
+
+> **Note:** Each run appends to the database. Delete `database/weather.db` before running again to avoid duplicate rows.
+
+## Tests
+
+The unit tests cover transformation, feature engineering, and validation. Run them from the repository root, after setting the paths above:
+
+```bash
+pip install pytest
+python -m pytest scripts/tests
+```
+
+## Project structure
+
 ```
 airflow-weather-pipeline
-├── dags
-│   └── etl_weather_dags.py
-│
-├── data
-│   ├── downloads
-│   ├── processed
-│   └── raw
-│
-├── database
-│   └── weather_data.db
-│
-├── diagram
-│   └── etl_diagram.py
-│
-├── reports_pdf
-│   ├── The_Final_Report_Template.pdf
-│
-├── screenshots
-│   ├── daily_weather_screenshot.jpg
-│   ├── monthly_weather_screenshot.jpg
-│   ├── successfull_run_screenshot.jpg
-│ 
-├── scripts
-│   ├── __init__.py
-│   │
-│   ├── cleaning
-│   │   ├── __init__.py
-│   │   ├── step1_date_cleaning.py
-│   │   ├── step2_missing_erroneous.py
-│   │   ├── step3_pressure_filter.py
-│   │   └── step4_duplicates.py
-│   │
-│   ├── exploratory
-│   │   └── exploratory_analysis.py
-│   │
-│   ├── feature_engineering
-│   │   ├── __init__.py
-│   │   ├── part_1_daily_features.py
-│   │   ├── part_2_precip_mode.py
-│   │   ├── part_3_wind_strength.py
-│   │   └── part_4_monthly_features.py
-│   │
-│   ├── tests
-│   │   ├── test_feature_engineering.py
-│   │   ├── test_transform.py
-│   │   ├── test_validate_autodetect.py
-│   │   ├── test_validate_daily.py
-│   │   └── test_validate_monthly.py
-│   │
+├── dags/
+│   └── etl_weather_dags.py      # DAG definition and task wiring
+├── data/                        # Downloaded and generated CSV files
+├── database/                    # SQLite database (created at runtime)
+├── diagram/                     # Text diagram of the ETL flow
+├── reports_pdf/                 # Project report
+├── screenshots/                 # Airflow UI and database screenshots
+├── scripts/
+│   ├── cleaning/                # Date, missing value, pressure and duplicate steps
+│   ├── exploratory/             # Initial data exploration
+│   ├── feature_engineering/     # Daily, monthly, precipitation and wind features
+│   ├── tests/                   # pytest unit tests
 │   ├── extract.py
-│   ├── load.py
 │   ├── transform.py
-│   └── validate.py
-│
-├── .airflowignore
-├── .gitignore
-├── README.md
+│   ├── validate.py
+│   └── load.py
 └── requirements.txt
 ```
+
+## Team
+
+| Member | Contributions |
+| --- | --- |
+| **Eduard Rednic** | Repository and environment setup, Extract step (Kaggle API, ZIP handling, XCom), validation logic, README |
+| **Zoi Theofilakou** | Transform step (cleaning, aggregation, feature engineering), daily and monthly metrics, early validation logic |
+| **Iuliia Radionova** | Database creation and Load step, Airflow DAG with dependencies and trigger rules, XCom integration, DAG verification |
