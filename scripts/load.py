@@ -1,7 +1,9 @@
 import sqlite3
+from pathlib import Path
 import pandas as pd
 
-DB_PATH = "/home/iuliia/airflow/dags/airflow-weather-pipeline/database/weather.db"
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DB_PATH = PROJECT_ROOT / "database" / "weather.db"
 
 
 DAILY_WEATHER_TABLE = """

@@ -1,6 +1,7 @@
+from pathlib import Path
 import pandas as pd
 
-data_path = "/home/zoi/airflow/datasets/weatherHistory.csv"
+data_path = Path(__file__).resolve().parents[2] / "data" / "raw" / "weatherHistory.csv"
 
 df = pd.read_csv(data_path)
 

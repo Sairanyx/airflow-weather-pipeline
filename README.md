@@ -96,15 +96,6 @@ source ~/airflow/venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### Configuration
-
-Two paths are currently hardcoded and must be changed to match your machine:
-
-| File | Variable | Set it to |
-| --- | --- | --- |
-| `scripts/transform.py` | `output_folder` | The absolute path of `data/downloads` |
-| `scripts/load.py` | `DB_PATH` | The absolute path of `database/weather.db` |
-
 ### Running the pipeline
 
 ```bash
@@ -117,7 +108,7 @@ Open <http://localhost:8080>, then enable and trigger the `weather_history_etl` 
 
 ## Tests
 
-The unit tests cover transformation, feature engineering, and validation. Run them from the repository root, after setting the paths above:
+The unit tests cover transformation, feature engineering, and validation. Run them from the repository root:
 
 ```bash
 pip install pytest

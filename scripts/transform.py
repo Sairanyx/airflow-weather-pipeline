@@ -2,6 +2,7 @@ import os
 import sys
 
 script_dir = os.path.dirname(os.path.abspath(__file__))
+project_root = os.path.dirname(script_dir)
 
 if script_dir not in sys.path:
     sys.path.insert(0, script_dir)
@@ -37,8 +38,7 @@ def transform_weather_data(df_raw):
     )
 
     # ---------- 3. SAVE CSV FILES ----------
-    output_folder = "/home/iuliia/airflow/dags/airflow-weather-pipeline/data/downloads"
-    #"/home/zoi/airflow-weather-pipeline/reports"
+    output_folder = os.path.join(project_root, "data", "downloads")
     os.makedirs(output_folder, exist_ok=True)
 
     daily_path = f"{output_folder}/daily_weather.csv"
@@ -57,7 +57,7 @@ if __name__ == "__main__":
     print("Running transform manually...")
     import pandas as pd
     
-    df = pd.read_csv("/home/zoi/airflow/datasets/weatherHistory.csv")  # OR your path
+    df = pd.read_csv(os.path.join(project_root, "data", "raw", "weatherHistory.csv"))
     daily, monthly = transform_weather_data(df)
     print("Daily saved at:", daily)
     print("Monthly saved at:", monthly)
