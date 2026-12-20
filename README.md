@@ -51,7 +51,7 @@ File paths are passed between tasks with **XCom**. The validation tasks run in p
 | **Transform** | Normalizes dates, removes duplicates and rows with invalid pressure, and builds daily and monthly averages plus the most frequent precipitation type per month |
 | **Validate** | Checks required columns, missing values, and value ranges in both datasets |
 | **Detect outliers** | Flags outliers in the daily data using the interquartile range (IQR) and saves them to a separate CSV |
-| **Load** | Creates the SQLite tables if needed and appends the daily and monthly data |
+| **Load** | Creates the SQLite tables if needed and replaces their contents with the latest daily and monthly data |
 
 ## Output
 
@@ -103,8 +103,6 @@ airflow standalone
 ```
 
 Open <http://localhost:8080>, then enable and trigger the `weather_history_etl` DAG.
-
-> **Note:** Each run appends to the database. Delete `database/weather.db` before running again to avoid duplicate rows.
 
 ## Tests
 

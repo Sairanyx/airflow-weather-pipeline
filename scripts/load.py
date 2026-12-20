@@ -70,6 +70,7 @@ def load_data(table_name, xcom_key, source_task_id, rename_mapping_type, **kwarg
     df.rename(columns=rename_mapping, inplace=True)
 
     conn = sqlite3.connect(DB_PATH)
+    conn.execute(f"DELETE FROM {table_name}")  # avoid duplicates on re-runs
     df.to_sql(table_name, conn, if_exists='append', index=False)
     conn.commit()
     conn.close()
