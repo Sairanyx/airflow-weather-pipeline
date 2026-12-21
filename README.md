@@ -143,3 +143,7 @@ airflow-weather-pipeline
 | **Eduard Rednic** | [@Sairanyx](https://github.com/Sairanyx) | Repository and environment setup, Extract step (Kaggle API, ZIP handling, XCom), validation logic, README |
 | **Zoi Theofilakou** | [@zoitheofilakou-ctrl](https://github.com/zoitheofilakou-ctrl) | Transform step (cleaning, aggregation, feature engineering), daily and monthly metrics, early validation logic |
 | **Iuliia Radionova** | [@IuliiaRadionova](https://github.com/IuliiaRadionova) | Database creation and Load step, Airflow DAG with dependencies and trigger rules, XCom integration, DAG verification |
+
+---
+
+Part of my portfolio. More projects and my studies: [journey-to-ai-robotics](https://github.com/Sairanyx/journey-to-ai-robotics)
